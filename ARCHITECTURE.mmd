@@ -1,0 +1,50 @@
+flowchart TB
+    subgraph UI ["Frontend Visualization"]
+        Dash["IRIS Dashboard"]
+        Store["Zustand Store"]
+    end
+
+    subgraph API ["FastAPI Layer"]
+        Router["API Routers"]
+        Manager["Manager Agent"]
+    end
+
+    subgraph NLP ["NLP Parsing Prism"]
+        Parser["NLP Parser"]
+        LLM["LLM Service: Claude/OpenRouter"]
+    end
+
+    subgraph Execution ["Agent Orchestration Prism"]
+        Trader["Trader Strategy Agent"]
+        Expert["Expert Benchmark Agent"]
+        Verify["Verifier Agent"]
+    end
+
+    subgraph Core ["Engine & Math Prisms"]
+        Runner["Backtest Engine"]
+        Algo["Algorithmic Library"]
+        Data["Data Ingestion"]
+    end
+
+    %% Interaction Flow
+    Dash -->|Plain Text| Router
+    Router --> Manager
+    Manager --> Parser
+    Parser <--> LLM
+    Parser -->|StrategySpec| Manager
+    
+    Manager -->|Spawn| Trader
+    Manager -->|Spawn| Expert
+    Trader --> Runner
+    Expert --> Runner
+    
+    Runner --> Algo
+    Runner --> Data
+    
+    Trader -->|Results| Verify
+    Expert -->|Results| Verify
+    
+    Verify -->|Validated| Compare["Comparator Agent"]
+    Compare -->|Tearsheet| Router
+    Router -->|JSON| Store
+    Store --> Dash

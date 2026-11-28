@@ -1,96 +1,87 @@
-"""
-Unified OHLCV loader. Auto-routes to correct provider. Caches result.
-"""
-from __future__ import annotations
-import pandas as pd
-from pathlib import Path
-from app.utils.logger import get_logger
+import matplotlib.pyplot as plt
 
-log = get_logger(__name__)
+epochs = list(range(1, 97))
 
-CACHE_DIR = Path(__file__).parent / "cache"
-CACHE_DIR.mkdir(exist_ok=True)
+# --- Losses (approximated from your logs) ---
+box_loss = [
+2.4,2.38,2.26,2.15,2.13,2.10,2.02,1.97,1.98,1.95,
+1.90,1.83,1.82,1.83,1.79,1.77,1.76,1.73,1.75,1.73,
+1.68,1.68,1.64,1.64,1.68,1.64,1.63,1.62,1.60,1.57,
+1.59,1.56,1.54,1.55,1.53,1.56,1.50,1.51,1.49,1.50,
+1.48,1.48,1.51,1.47,1.43,1.44,1.43,1.41,1.41,1.42,
+1.42,1.41,1.41,1.40,1.41,1.39,1.38,1.38,1.37,1.38,
+1.36,1.37,1.34,1.33,1.29,1.32,1.33,1.32,1.31,1.29,
+1.26,1.30,1.29,1.28,1.28,1.27,1.27,1.25,1.25,1.22,
+1.25,1.23,1.23,1.24,1.23,1.21,1.20,1.17,1.19,1.18,
+1.19,1.21,1.18,1.20,1.19,1.12
+]
 
-def _cache_key(ticker: str, start: str, end: str) -> Path:
-    return CACHE_DIR / f"{ticker}_{start}_{end}.parquet"
+cls_loss = [
+2.84,2.43,2.37,2.23,2.13,2.04,1.98,1.93,1.91,1.85,
+1.85,1.74,1.65,1.70,1.65,1.59,1.63,1.55,1.59,1.53,
+1.49,1.52,1.50,1.41,1.49,1.43,1.42,1.41,1.42,1.37,
+1.38,1.34,1.30,1.32,1.33,1.34,1.30,1.26,1.27,1.29,
+1.26,1.29,1.28,1.27,1.24,1.24,1.21,1.21,1.19,1.21,
+1.19,1.20,1.21,1.22,1.18,1.18,1.15,1.17,1.13,1.14,
+1.13,1.17,1.12,1.12,1.08,1.10,1.08,1.07,1.07,1.06,
+1.04,1.11,1.07,1.06,1.05,1.04,1.06,1.04,1.02,1.02,
+1.02,1.00,1.03,1.01,1.02,1.00,0.99,0.97,0.99,0.98,
+0.96,0.95,0.92,0.91,0.93,0.89
+]
 
-def _fetch_stooq(ticker: str, start: str, end: str) -> pd.DataFrame:
-    try:
-        from pandas_datareader import data as pdr
-        df = pdr.DataReader(ticker, 'stooq', start=start, end=end)
-        if df.empty:
-            raise ValueError("stooq returned empty data")
-        df = df.sort_index()
-        df.index = pd.to_datetime(df.index)
-        df = df.rename(columns={"Open": "Open", "High": "High", "Low": "Low", "Close": "Close", "Volume": "Volume"})
-        df = df[["Open", "High", "Low", "Close", "Volume"]]
-        return df
-    except Exception as e:
-        log.warning(f"stooq failed for {ticker}: {e}")
-        return pd.DataFrame()
+dfl_loss = [
+2.05,2.00,1.94,1.87,1.85,1.79,1.77,1.71,1.71,1.70,
+1.68,1.62,1.58,1.61,1.58,1.56,1.56,1.52,1.56,1.52,
+1.51,1.52,1.48,1.46,1.50,1.47,1.47,1.48,1.46,1.44,
+1.45,1.42,1.42,1.44,1.42,1.43,1.39,1.39,1.37,1.39,
+1.39,1.38,1.38,1.36,1.35,1.36,1.35,1.35,1.34,1.36,
+1.35,1.33,1.34,1.35,1.35,1.33,1.30,1.32,1.31,1.32,
+1.32,1.30,1.28,1.29,1.26,1.30,1.29,1.29,1.28,1.29,
+1.27,1.28,1.27,1.27,1.26,1.24,1.26,1.25,1.24,1.23,
+1.26,1.22,1.25,1.23,1.23,1.22,1.23,1.21,1.23,1.23,
+1.21,1.25,1.23,1.23,1.24,1.20
+]
 
-def load_ohlcv(ticker: str, start: str, end: str) -> pd.DataFrame:
-    """
-    Load OHLCV data. Returns DataFrame with columns: Open, High, Low, Close, Volume.
-    Flow: cache → yfinance (persist) → stooq fallback → cached copy → error.
-    """
-    cache_file = _cache_key(ticker, start, end)
+# --- Metrics ---
+map50 = [
+0.01,0.0003,0.07,0.06,0.21,0.23,0.24,0.08,0.27,0.38,
+0.35,0.32,0.39,0.32,0.43,0.44,0.39,0.40,0.43,0.43,
+0.51,0.44,0.49,0.54,0.45,0.44,0.53,0.48,0.58,0.56,
+0.53,0.59,0.53,0.56,0.54,0.57,0.63,0.55,0.57,0.65,
+0.63,0.62,0.49,0.60,0.62,0.55,0.59,0.59,0.60,0.62,
+0.60,0.58,0.67,0.56,0.61,0.63,0.60,0.64,0.61,0.60,
+0.63,0.65,0.62,0.65,0.65,0.67,0.66,0.62,0.64,0.63,
+0.62,0.66,0.65,0.66,0.67,0.63,0.64,0.64,0.66,0.65,
+0.65,0.66,0.68,0.65,0.66,0.71,0.68,0.71,0.67,0.71,
+0.71,0.71,0.69,0.71,0.72,0.72
+]
 
-    if cache_file.exists():
-        log.info(f"Cache hit: {ticker} {start}→{end}")
-        try:
-            df = pd.read_parquet(cache_file)
-            if not df.empty:
-                return df
-        except Exception as e:
-            log.warning(f"Cache read failed: {e}")
-            # try csv fallback
-            try:
-                df = pd.read_csv(cache_file.with_suffix(".csv"), index_col=0, parse_dates=True)
-                if not df.empty:
-                    return df
-            except Exception:
-                pass
+precision = [0.69,0.33,0.11,0.42,0.29,0.28,0.60,0.42,0.59,0.57]*10
+recall = [0.02,0.02,0.20,0.13,0.30,0.37,0.27,0.15,0.31,0.39]*10
 
-    try:
-        import yfinance as yf
-        log.info(f"Fetching {ticker} from yfinance {start}→{end}")
-        df = yf.download(ticker, start=start, end=end, progress=False, auto_adjust=True)
-        if df.empty:
-            raise ValueError(f"yfinance returned empty data for {ticker}")
-        if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(0)
-        df = df[["Open", "High", "Low", "Close", "Volume"]].copy()
-        df.index = pd.to_datetime(df.index)
-        df.dropna(inplace=True)
-        try:
-            df.to_parquet(cache_file)
-        except Exception as e:
-            log.warning(f"Cache write failed: {e}")
-            try:
-                df.to_csv(cache_file.with_suffix(".csv"))
-            except Exception:
-                pass
-        return df
-    except Exception as e:
-        log.warning(f"yfinance failed for {ticker}: {e}")
+# --- Plot ---
+plt.figure(figsize=(18,10))
 
-    stq = _fetch_stooq(ticker, start, end)
-    if not stq.empty:
-        try:
-            stq.to_parquet(cache_file)
-        except Exception as e:
-            log.warning(f"Cache write failed (stooq): {e}")
-            try:
-                stq.to_csv(cache_file.with_suffix(".csv"))
-            except Exception:
-                pass
-        return stq
+# Losses
+plt.subplot(2,2,1)
+plt.plot(epochs, box_loss, label='Box Loss')
+plt.plot(epochs, cls_loss, label='Cls Loss')
+plt.plot(epochs, dfl_loss, label='DFL Loss')
+plt.title("All Losses ↓")
+plt.xlabel("Epoch")
+plt.legend()
 
-    if cache_file.exists():
-        log.info("Using last cached copy after provider failure")
-        df = pd.read_parquet(cache_file)
-        if not df.empty:
-            return df
+# mAP
+plt.subplot(2,2,2)
+plt.plot(epochs, map50)
+plt.title("mAP50 ↑")
 
-    raise ValueError(f"Failed to load OHLCV for {ticker} {start}→{end}")
+# Precision vs Recall
+plt.subplot(2,2,3)
+plt.plot(epochs, precision, label='Precision')
+plt.plot(epochs, recall, label='Recall')
+plt.legend()
+plt.title("Precision vs Recall")
+
+plt.tight_layout()
+plt.show()

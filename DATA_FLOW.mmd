@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant User as User (UI)
+    participant Manager as Manager Agent
+    participant NLP as NLP Parser
+    participant Runner as Backtest Runner
+    participant Expert as Expert Agent
+    participant Tearsheet as Tearsheet Builder
+
+    User->>Manager: Post NL Strategy ("Long if RSI < 30...")
+    Manager->>NLP: Extract StrategySpec
+    NLP-->>Manager: StrategySpec (Parsed Rules)
+    
+    rect rgb(30, 30, 40)
+        Note right of Manager: Parallel Execution
+        Manager->>Runner: Execute User Strategy
+        Manager->>Expert: Execute Expert Benchmark
+    end
+    
+    Runner-->>Manager: Trader Performance Data
+    Expert-->>Manager: Expert Performance Data
+    
+    Manager->>Tearsheet: Compare and Calculate Metrics
+    Tearsheet-->>Manager: Compiled Tearsheet Result (JSON)
+    
+    Manager->>User: Display Graph, Metrics, and LLM Narrative

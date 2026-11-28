@@ -1,0 +1,94 @@
+%%{init: { 'theme': 'dark', 'themeVariables': { 'fontFamily': 'Inter, system-ui, sans-serif', 'primaryColor': '#00d2ff', 'edgeLabelBackground':'#1a1a1a', 'tertiaryColor': '#1a1a1a'}}}%%
+graph TB
+    %% --- Node Definitions ---
+    subgraph Frontend_Layer ["fa:fa-desktop Frontend Workstation (React/Vite)"]
+        UI_Entry["fa:fa-keyboard User Strategy Input"]
+        Zustand_Store["fa:fa-database Zustand State Orchestrator"]
+        Recharts_Visuals["fa:fa-chart-line Real-time Equity Curves"]
+        Agent_Pulse["fa:fa-heartbeat Multi-Agent Pipeline Monitor"]
+    end
+
+    subgraph API_Gateway ["fa:fa-network-wired API Gateway (FastAPI)"]
+        REST_Endpoints["fa:fa-route RESTful Interface"]
+        CORS_Middleware["fa:fa-shield-halved Security & CORS"]
+        Pydantic_Val["fa:fa-check-double Schema Validation"]
+    end
+
+    subgraph Agentic_Core ["fa:fa-brain Agentic Orchestration Layer"]
+        Manager_Agent["fa:fa-user-tie Manager Agent (Cortex)"]
+        
+        subgraph Workers ["Worker Swarm"]
+            Trader_Agent["fa:fa-robot Trader Strategist"]
+            Expert_Agent["fa:fa-graduation-cap Expert Domain Agent"]
+        end
+
+        Verifier_Agent["fa:fa-vial-circle-check QA Verifier Agent"]
+        Comparator_Agent["fa:fa-scales-balanced Comparative Analysis Agent"]
+    end
+
+    subgraph Intelligence_Prisms ["fa:fa-microchip Intelligence Prisms"]
+        NLP_Parser["fa:fa-language NLP Strategy Parser"]
+        LLM_Narrative["fa:fa-comment-dots LLM Narrative Engine"]
+        
+        subgraph Expert_Suite ["Expert Models"]
+            Alpha_Signal["fa:fa-signal Alpha/StatArb"]
+            Risk_Analysis["fa:fa-dice Monte Carlo/VaR"]
+            Derivatives["fa:fa-pie-chart Options/Greeks"]
+            Microstructure["fa:fa-strikethrough HMM/VWAP"]
+        end
+    end
+
+    subgraph Quant_Engine ["fa:fa-gears Quantitative Simulation Engine"]
+        Backtest_Runner["fa:fa-bolt Event-Driven Runner"]
+        Portfolio_State["fa:fa-wallet Atomic Portfolio Tracking"]
+        Friction_Model["fa:fa-oil-can Slippage & Commission Engine"]
+    end
+
+    subgraph Data_Fabric ["fa:fa-cloud-arrow-down Data Ingestion Fabric"]
+        Data_Loader["fa:fa-download Unified Loader"]
+        Yahoo_Source["fa:fa-yahoo Yahoo Finance API"]
+        Alpaca_Source["fa:fa-building Alpaca Markets"]
+        Local_Cache["fa:fa-hard-drive Redis/SQLite Cache"]
+    end
+
+    %% --- Connection Logic ---
+    UI_Entry --> Zustand_Store
+    Zustand_Store --> REST_Endpoints
+    REST_Endpoints --> Manager_Agent
+    
+    Manager_Agent --> NLP_Parser
+    NLP_Parser <--> LLM_Narrative
+    
+    Manager_Agent -.->|Async Spawn| Trader_Agent
+    Manager_Agent -.->|Async Spawn| Expert_Agent
+    
+    Trader_Agent --> Backtest_Runner
+    Expert_Agent --> Expert_Suite
+    Expert_Suite --> Backtest_Runner
+    
+    Backtest_Runner --> Portfolio_State
+    Backtest_Runner --> Friction_Model
+    Backtest_Runner --> Data_Loader
+    
+    Data_Loader --> Yahoo_Source & Alpaca_Source & Local_Cache
+    
+    Trader_Agent & Expert_Agent --> Verifier_Agent
+    Verifier_Agent --> Comparator_Agent
+    Comparator_Agent --> LLM_Narrative
+    
+    Comparator_Agent --> REST_Endpoints
+    REST_Endpoints --> Zustand_Store
+    Zustand_Store --> Recharts_Visuals & Agent_Pulse
+
+    %% --- Styling ---
+    classDef frontend fill:#1e3a8a,stroke:#3b82f6,color:#fff,stroke-width:2px;
+    classDef backend fill:#1e293b,stroke:#64748b,color:#fff,stroke-width:2px;
+    classDef agent fill:#312e81,stroke:#818cf8,color:#fff,stroke-width:3px;
+    classDef engine fill:#450a0a,stroke:#dc2626,color:#fff;
+    classDef data fill:#064e3b,stroke:#10b981,color:#fff;
+
+    class UI_Entry,Zustand_Store,Recharts_Visuals,Agent_Pulse frontend;
+    class REST_Endpoints,CORS_Middleware,Pydantic_Val backend;
+    class Manager_Agent,Trader_Agent,Expert_Agent,Verifier_Agent,Comparator_Agent agent;
+    class Backtest_Runner,Portfolio_State,Friction_Model engine;
+    class Data_Loader,Yahoo_Source,Alpaca_Source,Local_Cache data;
