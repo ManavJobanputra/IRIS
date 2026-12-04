@@ -1,8 +1,14 @@
+from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Optional
 
+# Export .env into os.environ so modules reading os.getenv() (LLM parser, Alpaca) see it too.
+load_dotenv()
+
+
 class Settings(BaseSettings):
     anthropic_api_key: str = ""
+    anthropic_model: str = "claude-haiku-5-5"
     openrouter_api_key: str = ""
     openrouter_model: str = "gpt-3.5-turbo"
 

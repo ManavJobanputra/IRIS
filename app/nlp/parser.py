@@ -31,7 +31,7 @@ def _call_llm(system: str, user: str) -> str:
             raise ValueError("No ANTHROPIC_API_KEY set")
         client = anthropic.Anthropic(api_key=api_key)
         msg = client.messages.create(
-            model="claude-3-5-haiku-20241022",
+            model=os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5"),
             max_tokens=1024,
             system=system,
             messages=[{"role": "user", "content": user}],

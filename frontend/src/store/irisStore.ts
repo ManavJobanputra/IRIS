@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Tearsheet, HistorySummary, AutomateResult } from '../api/client'
-import { runStrategy, listTearsheets, automateStrategy, healthCheck } from '../api/client'
+import { runStrategy, listTearsheets, automateStrategy, healthCheck, apiError } from '../api/client'
 
 /* ── Types ───────────────────────────────────────────────────────── */
 
@@ -233,8 +233,8 @@ export const useIRISStore = create<IRISStore>((set, get) => ({
       setAgent('Comparator', 'done', 'Tearsheet ready')
 
       set({ tearsheet, appPhase: 'complete' })
-    } catch (err: any) {
-      const message = err?.response?.data?.detail || err?.message || 'Unknown error'
+    } catch (err) {
+      const message = apiError(err, 'Unknown error')
       const statuses = get().agentStatuses
       for (const [name, info] of Object.entries(statuses)) {
         if (info.status === 'running') {

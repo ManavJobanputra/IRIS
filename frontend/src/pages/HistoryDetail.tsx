@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Loader2 } from 'lucide-react'
-import { getTearsheet } from '../api/client'
+import { getTearsheet, apiError } from '../api/client'
 import type { Tearsheet } from '../api/client'
 import EquityCurveStandalone from '../components/Tearsheet/EquityCurve'
 import ComparisonTable from '../components/Tearsheet/ComparisonTable'
@@ -25,19 +25,24 @@ export default function HistoryDetail() {
 
   useEffect(() => {
     if (!runId || !token) return
-    setLoading(true)
-    setError(null)
+    let cancelled = false
     getTearsheet(runId)
       .then((ts) => {
+        if (cancelled) return
+        setError(null)
         setLocalTearsheet(ts)
         setTearsheet(ts)
         setLoading(false)
       })
       .catch((err) => {
-        setError(err.message || 'Failed to load tearsheet')
+        if (cancelled) return
+        setError(apiError(err, 'Failed to load tearsheet'))
         setLoading(false)
       })
-    return () => setTearsheet(null)
+    return () => {
+      cancelled = true
+      setTearsheet(null)
+    }
   }, [runId, setTearsheet, token])
 
   return (

@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react'
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  Area, CartesianGrid, Legend
+  CartesianGrid
 } from 'recharts'
 import { useIRISStore } from '../../store/irisStore'
 
@@ -71,7 +71,7 @@ export default function EquityCurve() {
           <XAxis
             dataKey="date"
             tickFormatter={formatDate}
-            tick={{ fill: 'var(--text-secondary)', fontSize: 11, fontFamily: 'DM Mono' }}
+            tick={{ fill: 'var(--text-secondary)', fontSize: 11, fontFamily: 'var(--mono)' }}
             axisLine={{ stroke: 'var(--border)' }}
             tickLine={false}
             interval="preserveStartEnd"
@@ -79,7 +79,7 @@ export default function EquityCurve() {
           />
           <YAxis
             tickFormatter={formatCurrency}
-            tick={{ fill: 'var(--text-secondary)', fontSize: 11, fontFamily: 'DM Mono' }}
+            tick={{ fill: 'var(--text-secondary)', fontSize: 11, fontFamily: 'var(--mono)' }}
             axisLine={false}
             tickLine={false}
             width={60}
@@ -89,11 +89,11 @@ export default function EquityCurve() {
               background: 'var(--bg-elevated)',
               border: '1px solid var(--border)',
               borderRadius: '8px',
-              fontFamily: 'DM Mono',
+              fontFamily: 'var(--mono)',
               fontSize: '0.75rem',
               color: 'var(--text-primary)',
             }}
-            formatter={(value: number, name: string) => [formatCurrency(value), name]}
+            formatter={(value, name) => [formatCurrency(Number(value)), String(name)]}
             labelFormatter={(label) => new Date(label).toLocaleDateString('en-US', {
               month: 'long', day: 'numeric', year: 'numeric'
             })}

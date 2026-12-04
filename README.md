@@ -1,238 +1,222 @@
-# IRIS: Intelligent Reasoning & Inferential Simulator-hackanova-26
-> An agentic AI backtesting platform that lets traders describe strategies in plain English and instantly receive a full performance tearsheet — equity curve, Sharpe ratio, max drawdown, and win rate.
+<div align="center">
+
+# IRIS
+
+**Intelligent Reasoning & Inferential Simulator**
+
+Describe a trading strategy in plain English. Get a full, friction-aware backtest, benchmarked against an expert quant algorithm, in seconds.
+
+[![CI](https://github.com/ManavJobanputra/IRIS/actions/workflows/ci.yml/badge.svg)](https://github.com/ManavJobanputra/IRIS/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![React](https://img.shields.io/badge/react-19-61dafb)
+![License](https://img.shields.io/badge/license-MIT-green)
+
+*Built for Hackanova 5.0.*
+
+</div>
 
 ---
 
-## Overview
+## Why IRIS
 
-IRIS solves a core problem in quantitative trading: most backtesting tools demand either coding expertise or expensive platform subscriptions. IRIS removes both barriers.
+Most backtesting tools demand either coding skill or an expensive subscription, and few of them tell you whether your strategy is actually *good* relative to a sensible alternative. IRIS removes both barriers:
 
-A trader types a strategy in natural language — *"Buy when the 50-day MA crosses above the 200-day MA, sell when RSI exceeds 70"* — and IRIS automatically:
+> *"Buy AAPL when the 20-day SMA crosses above the 50-day SMA and RSI(14) is below 60. Exit when price closes below the 20-day SMA or RSI exceeds 70. Risk 2% per trade."*
 
-1. Parses the intent using an LLM
-2. Runs a realistic historical simulation with friction modelling
-3. Benchmarks the strategy against an expert algorithm
-4. Returns a clean performance tearsheet
-5. Optionally automates the winning strategy for live deployment
+From that one sentence IRIS will:
 
----
-## System Architecture
+1. **Parse** the intent into a structured spec (Claude, with a regex fallback if no key is set)
+2. **Simulate** it on real OHLCV data with commissions, slippage and position sizing
+3. **Race it** against a domain-expert agent (GARCH, Black-Scholes, Kalman, HMM, …)
+4. **Verify** both results against the original requirements
+5. **Compare** them in a tearsheet: equity curve, Sharpe, Sortino, max drawdown, win rate, CAGR and more
+6. **Narrate** the outcome in plain English, then optionally **automate** the winner
+
+## Features
+
+- **Natural-language strategies** with automatic rule extraction and a confidence score
+- **Realistic friction model**: commission and slippage in bps, max position size, risk-per-trade
+- **Seven-agent pipeline** with a verifier gate that bounces bad results back for revision
+- **Expert benchmarks** across risk, derivatives, portfolio, alpha, fixed income and microstructure
+- **Rich tearsheets**: equity curve vs benchmark, KPI grid, trader-vs-expert table, narrated summary
+- **Run history** persisted per user (SQLite) with JWT auth
+- **Resilient data layer**: cache → Yahoo Finance → Stooq → stale cache; optional Alpaca
+- **Tested**: 90 pytest tests across algorithms, agents, NLP and the engine
+
+## Architecture
 
 ```mermaid
 flowchart TD
+    A[Trader] --> C[Manager / Orchestrator]
 
-A[Trader / User] --> C[Manager / Orchestrator Agent]
+    C --> D1[Trader Strategy Agent]
+    C --> D2[Risk Analysis Agent]
+    C --> D3[Signal Research Agent]
+    C --> D4[Portfolio Construction Agent]
+    C --> D5[Derivatives Pricing Agent]
+    C --> D6[Fixed Income / Rates Agent]
+    C --> D7[Market Microstructure Agent]
 
-C --> D1[Trader strategy Agent]
-C --> D2[Risk Analysis Agent]
-C --> D3[Signal Research Agent]
-C --> D4[Portfolio Construction Agent]
-C --> D5[Derivatives Pricing Agent]
-C --> D6[Benchmark / Fixed Rate Agent]
-C --> D7[Market Microstructure Agent]
+    D1 --> E[Verifier]
+    D2 --> E
+    D3 --> E
+    D4 --> E
+    D5 --> E
+    D6 --> E
+    D7 --> E
 
-D1 --> E[Verifier Agent]
-D2 --> E
-D3 --> E
-D4 --> E
-D5 --> E
-D6 --> E
-D7 --> E
-
-E --> F[Comparator Agent]
-
-F --> C
-
-C -->|Result and Ask| A
-A -->|If OK| C
-
-C  --> G[Automater]
-G --> |Flag|C
+    E -->|fail: revise| C
+    E -->|pass| F[Comparator]
+    F --> C
+    C -->|results + ask| A
+    A -->|approve| C
+    C --> G[Automator]
+    G -->|status flag| C
 ```
----
 
-## Agent Descriptions
+| Agent | Role |
+|---|---|
+| **Manager** | Parses the prompt, selects an expert, dispatches work, narrates results, handles automation |
+| **Trader Strategy** | Runs the user's rules through the event-driven engine with friction |
+| **Expert agents** | Independent benchmark per domain (table below) |
+| **Verifier** | Quality gate: cross-checks both outputs against the spec |
+| **Comparator** | Builds the unified tearsheet |
+| **Automator** | Deploys the approved strategy (trader's or expert's) |
 
-### 1. Manager / Orchestrator Agent
-
-The central brain of IRIS. Responsible for:
-
-- **NLP parsing** of the trader's plain-English strategy prompt
-- **Task allocation** — dispatches jobs to the Trader Strategy Agent and selects the appropriate Expert Agent
-- **Result synthesis** — translates the Comparator's tearsheet back into plain English for the trader
-- **Loop control** — accepts iteration requests ("what if I change the stop-loss to 5%?")
-- **Automator trigger** — calls the Automator Agent if the trader approves a strategy for live deployment
-
-### 2. Trader Strategy Agent
-
-Executes the trader's strategy exactly as interpreted by the Manager. Responsibilities:
-
-- Translates structured trading rules into executable simulation logic
-- Runs historical backtest with realistic friction (commissions, slippage, bid-ask spread)
-- Passes simulation results to the Verifier Agent
-
-### 3. Expert Agents
-
-A suite of domain-specialist agents. The Manager selects the relevant Expert Agent based on the trader's strategy type. Each acts as an independent benchmark.
-
-| Agent | Domain | Algorithms Used |
+| Expert | Domain | Algorithms |
 |---|---|---|
-| **Risk Analysis Agent** | Risk modelling and stress testing | Monte Carlo Simulation, GARCH |
-| **Derivatives & Pricing Agent** | Options and structured product pricing | Black-Scholes-Merton, Binomial Tree |
-| **Portfolio Construction Agent** | Asset allocation and weight optimisation | Mean-Variance Optimisation, Black-Litterman |
-| **Alpha Generation & Signal Agent** | Excess return generation, signal research | Kalman Filter, Statistical Arbitrage / Pairs Trading |
-| **Fixed Income & Rates Agent** | Bond pricing and rate risk | Duration & Convexity Analysis, Short Rate Models (Vasicek / CIR) |
-| **Market Microstructure Agent** | Execution quality and order flow | Hidden Markov Models (HMM), VWAP/TWAP |
+| Risk Analysis | Stress testing | Monte Carlo, GARCH |
+| Derivatives & Pricing | Options | Black-Scholes-Merton, Binomial tree |
+| Portfolio Construction | Allocation | Mean-Variance, Black-Litterman |
+| Alpha & Signal | Excess return | Kalman filter, Pairs trading / stat-arb |
+| Fixed Income & Rates | Bonds | Duration & convexity, Vasicek / CIR |
+| Market Microstructure | Execution | Hidden Markov Model, VWAP/TWAP |
 
-### 4. Verifier Agent
+## Tech stack
 
-Quality gate between simulation and comparison. Responsibilities:
-
-- Receives outputs from both the Trader Strategy Agent and the Expert Agent
-- Cross-checks both outputs against the original requirements set by the Manager
-- If either output is incorrect or incomplete, returns the task to the responsible agent for revision
-- Only passes verified results downstream to the Comparator
-
-### 5. Comparator Agent
-
-Side-by-side performance evaluation. Responsibilities:
-
-- Compares the Trader Strategy simulation against the Expert Agent benchmark
-- Produces the unified **performance tearsheet**:
-  - Equity curve
-  - Sharpe ratio
-  - Maximum drawdown
-  - Win rate
-- Returns tearsheet to the Manager for presentation to the trader
-
-### 6. Automator Agent
-
-Live deployment handler. Responsibilities:
-
-- Receives deployment instructions from the Manager once the trader approves a strategy
-- Implements the selected strategy (trader's or expert's) into the live trading pipeline
-- Reports success or error back to the Manager, which relays the status to the trader in plain English
-
----
-
-## User Flow
-
-```
-1. Trader types strategy in plain English
-2. Manager parses intent and allocates agents
-3. Trader Strategy Agent runs the trader's simulation
-4. Expert Agent runs its benchmark simulation in parallel
-5. Verifier Agent validates both outputs
-6. Comparator Agent produces tearsheet
-7. Manager presents results and asks:
-        "Would you like to automate your strategy or the expert's?"
-8. If confirmed → Automator Agent deploys the strategy
-```
-
----
-
-## Expected Output (Tearsheet)
-
-| Metric | Description |
+| Layer | Tech |
 |---|---|
-| **Equity Curve** | Portfolio value over time — visualised as a line chart |
-| **Sharpe Ratio** | Risk-adjusted return (annualised excess return / volatility) |
-| **Max Drawdown** | Largest peak-to-trough decline in portfolio value |
-| **Win Rate** | Percentage of trades that closed in profit |
+| Backend | FastAPI, Pydantic v2, SQLModel (SQLite), JWT auth |
+| Quant | NumPy, pandas, SciPy, statsmodels, `arch`, hmmlearn, pykalman |
+| LLM | Anthropic Claude (parsing); OpenRouter (optional narration); rule-based fallback |
+| Data | yfinance → Stooq → local parquet cache; Alpaca optional |
+| Frontend | React 19, TypeScript, Vite, Tailwind 4, Zustand, Recharts, Framer Motion |
+| Ops | Docker Compose, GitHub Actions CI |
 
----
+## Quick start
 
-## Technology Stack
-
-| Layer | Technology |
-|---|---|
-| LLM / NLP | Claude (Anthropic) — strategy parsing, NLP, result narration |
-| Agent Orchestration | LangGraph / custom multi-agent loop |
-| Backtesting Engine | Custom Python engine with friction modelling |
-| Data | Historical OHLCV via Yahoo Finance / Alpaca / custom feed |
-| Algorithms | NumPy, SciPy, pandas, arch (GARCH), py_vollib (options) |
-| API Layer | FastAPI |
-| Frontend | React + Recharts (tearsheet visualisation) |
-| Deployment | Docker |
-
----
-
-## Project Structure
-
-See [`STRUCTURE.md`](./STRUCTURE.md) for the full annotated file tree.
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- Python 3.11+
-- Node.js 18+ (frontend)
-- Docker (optional, for containerised run)
-
-### Installation
+**Prerequisites:** Python 3.11+, Node 18+ (Docker optional).
 
 ```bash
-# Clone the repository
-git clone https://github.com/your-org/iris.git
-cd iris
+git clone https://github.com/ManavJobanputra/IRIS.git
+cd IRIS
 
-# Backend setup
-python -m venv venv
-source venv/bin/activate
+# 1. Configure
+cp .env.example .env              # set JWT_SECRET, ADMIN_PASSWORD, and ANTHROPIC_API_KEY (optional)
+cp frontend/.env.example frontend/.env
+
+# 2. Backend  → http://localhost:8000  (docs at /docs)
+python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-
-# Frontend setup
-cd frontend
-npm install
-cd ..
-
-# Configure environment
-cp .env.example .env
-# Add your ANTHROPIC_API_KEY and data provider credentials
-```
-
-### Running Locally
-
-```bash
-# Start the backend API
 uvicorn app.main:app --reload
 
-# In a separate terminal — start the frontend
-cd frontend && npm run dev
+# 3. Frontend (new terminal)  → http://localhost:5173
+cd frontend && npm install && npm run dev
 ```
 
-Navigate to `http://localhost:5173` and type your strategy.
+Sign in with the admin account seeded from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in your `.env`, or create a new account on the login screen.
 
----
+**Or with Docker:** `docker compose up --build`
 
-## Example Strategies
+> No `ANTHROPIC_API_KEY`? IRIS still works: it falls back to a regex-based parser that understands SMA/EMA crossovers, RSI, MACD, Bollinger and more. An API key just makes parsing far more flexible.
 
-```
-"Buy when the 50-day MA crosses above the 200-day MA.
- Sell when RSI exceeds 70 or the position drops 5% from entry."
+Pre-cache market data to avoid rate limits on first run:
 
-"Enter a long position in AAPL when implied volatility drops below 20.
- Exit after 30 days or when IV spikes above 35."
-
-"Pairs trade: go long MSFT, short GOOGL when the spread
- exceeds 2 standard deviations from its 60-day mean."
+```bash
+python scripts/seed_cache.py
 ```
 
----
+## Example strategies
+
+```text
+Buy when the 50-day MA crosses above the 200-day MA.
+Sell when RSI exceeds 70 or the position drops 5% from entry.
+
+Trade AAPL daily from 2019-01-01 to 2024-12-31. Go long when the 20-day SMA
+crosses above the 50-day SMA and RSI(14) is below 60. Exit when price closes
+below the 20-day SMA. Risk no more than 2% per trade, cap position at 50% of
+equity. Use 10 bps commission and 5 bps slippage.
+
+Pairs trade: long MSFT, short GOOGL when the spread exceeds 2 standard
+deviations from its 60-day mean.
+```
+
+## API
+
+Interactive docs at `http://localhost:8000/docs`.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/auth/register` · `/auth/login` | Create account / get JWT |
+| `GET` | `/auth/me` | Current user |
+| `POST` | `/api/run` | Full pipeline: parse → trader + expert → verify → compare → narrate |
+| `POST` | `/api/parse` | Parse a prompt into a strategy spec only |
+| `POST` | `/api/backtest` | Run a backtest from a structured spec |
+| `GET` | `/api/tearsheet/{run_id}` · `/api/tearsheets` | Fetch one tearsheet / list runs |
+| `POST` | `/api/automate/{run_id}` | Deploy a strategy from a past run |
+| `GET` | `/health` | Liveness check |
+
+## Project structure
+
+```
+app/
+  agents/        manager, trader_strategy, verifier, comparator, automator
+  algorithms/    alpha · fixed_income · microstructure · portfolio · pricing · risk
+  api/           FastAPI routers (auth, strategy, backtest, tearsheet, automator)
+  data/          loader (yfinance/Stooq/cache), providers
+  engine/        event-driven runner, portfolio, friction model
+  nlp/           LLM + rule-based strategy parser
+  signals/       moving averages, oscillators, volatility, volume
+  tearsheet/     metrics, builder, serialiser
+frontend/        React app (see frontend/README.md)
+tests/           pytest suite
+docs/            deep-dive docs and UI mockups
+```
+
+Annotated tree: [`docs/STRUCTURE.md`](docs/STRUCTURE.md) · design notes: [`docs/how Iris works.txt`](docs/how%20Iris%20works.txt).
+
+## Development
+
+```bash
+python -m pytest -q                       # backend tests
+cd frontend && npm run lint && npm run build   # frontend checks
+```
+
+CI runs both on every push and PR.
+
+## Configuration
+
+All settings live in `.env` (see [`.env.example`](.env.example)). The important ones:
+
+| Variable | Purpose |
+|---|---|
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | LLM parsing (optional, default `claude-haiku-5-5`) |
+| `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Auth. **Change the defaults before deploying**; the server logs a warning if you don't |
+| `BACKTEST_COMMISSION_PCT`, `BACKTEST_SLIPPAGE_PCT` | Default friction |
+| `CORS_ORIGINS` | Allowed frontend origins (JSON list) |
 
 ## Roadmap
 
 - [ ] Multi-asset portfolio backtesting
-- [ ] Live paper trading integration
-- [ ] Strategy versioning and comparison history
+- [ ] Live paper-trading integration
 - [ ] Conversational iteration ("what if I tighten the stop-loss?")
-- [ ] Sentiment signal ingestion (news, earnings)
+- [ ] Sentiment signals (news, earnings)
 - [ ] PDF tearsheet export
 
----
+## Disclaimer
+
+IRIS is an educational research tool. Backtests are not predictions and nothing here is investment advice.
 
 ## License
 
-MIT License. See `LICENSE` for details.
+MIT. See [`LICENSE`](LICENSE).

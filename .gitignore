@@ -27,7 +27,7 @@ ENV/
 
 # Env vars
 .env
-.env.example
+.env.local
 
 # IDEs
 .idea/
@@ -47,3 +47,14 @@ frontend/.nx/
 data/*_cache.parquet
 app/data/cache/*.parquet
 node_modules/
+
+# Local state / tooling
+*.db
+.vite/
+deployments/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.DS_Store
+frontend/.env
+frontend/dist/

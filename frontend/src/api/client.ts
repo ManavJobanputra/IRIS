@@ -11,13 +11,22 @@ const client = axios.create({
 client.interceptors.request.use((config) => {
   const token = localStorage.getItem('iris_token')
   if (token) {
-    config.headers = {
-      ...config.headers,
-      Authorization: `Bearer ${token}`,
-    }
+    config.headers.set('Authorization', `Bearer ${token}`)
   }
   return config
 })
+
+/** Extract a readable message from an axios/unknown error. */
+export function apiError(err: unknown, fallback: string): string {
+  if (axios.isAxiosError(err)) {
+    const detail = err.response?.data?.detail
+    if (typeof detail === 'string') return detail
+    if (Array.isArray(detail) && detail[0]?.msg) return String(detail[0].msg)
+    if (err.code === 'ERR_NETWORK') return 'Cannot reach the IRIS backend. Is it running on port 8000?'
+    return err.message || fallback
+  }
+  return err instanceof Error ? err.message : fallback
+}
 
 /* ── TypeScript Interfaces matching backend Pydantic schemas ─────── */
 

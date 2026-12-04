@@ -32,9 +32,10 @@ def test_call_intrinsic_floor():
     assert call >= max(0, 150 - 100)
 
 
-def test_put_intrinsic_floor():
+def test_put_lower_bound():
+    """European put >= K*exp(-rT) - S (it may trade below intrinsic when r > 0)."""
     deep_put = bsm_price(50, 100, T, r, sigma, "put")
-    assert deep_put >= max(0, 100 - 50)
+    assert deep_put >= max(0, 100 * math.exp(-r * T) - 50)
 
 
 def test_call_price_zero_T():
