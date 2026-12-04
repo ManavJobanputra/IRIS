@@ -1,3 +1,4 @@
+import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
@@ -25,6 +26,10 @@ app.add_middleware(
 # Initialize database tables and seed admin at startup
 @app.on_event("startup")
 def on_startup():
+    if settings.jwt_secret == "dev-change-me" or settings.admin_password == "ChangeMe123!":
+        logging.getLogger("iris").warning(
+            "Insecure default JWT_SECRET / ADMIN_PASSWORD in use. Set your own in .env before deploying."
+        )
     init_db()
     with get_session() as session:
         create_default_admin(session)

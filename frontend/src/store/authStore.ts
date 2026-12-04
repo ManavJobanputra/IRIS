@@ -1,13 +1,13 @@
 import { create } from 'zustand'
-import { login as apiLogin, register as apiRegister, me as apiMe } from '../api/client'
+import { login as apiLogin, register as apiRegister, me as apiMe, apiError } from '../api/client'
 
 interface AuthState {
   user: { email: string } | null
   loading: boolean
   error: string | null
   token: string | null
-  login: (email: string, password: string) => Promise<void>
-  register: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string) => Promise<boolean>
+  register: (email: string, password: string) => Promise<boolean>
   logout: () => void
   hydrate: () => Promise<void>
 }
@@ -37,8 +37,10 @@ export const useAuthStore = create<AuthState>((set) => ({
       localStorage.setItem('iris_token', token)
       const user = await apiMe()
       set({ user, token, loading: false })
-    } catch (err: any) {
-      set({ error: err?.response?.data?.detail || 'Login failed', loading: false })
+      return true
+    } catch (err) {
+      set({ error: apiError(err, 'Login failed'), loading: false })
+      return false
     }
   },
 
@@ -49,8 +51,10 @@ export const useAuthStore = create<AuthState>((set) => ({
       localStorage.setItem('iris_token', token)
       const user = await apiMe()
       set({ user, token, loading: false })
-    } catch (err: any) {
-      set({ error: err?.response?.data?.detail || 'Signup failed', loading: false })
+      return true
+    } catch (err) {
+      set({ error: apiError(err, 'Signup failed'), loading: false })
+      return false
     }
   },
 

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Play, ChevronDown } from 'lucide-react'
 import { useIRISStore, EXPERT_OPTIONS } from '../store/irisStore'
 import type { ExpertType } from '../store/irisStore'
@@ -19,7 +20,9 @@ export default function StrategyInputPanel({ compact = false }: { compact?: bool
   } = useIRISStore()
 
   const isRunning = appPhase === 'running'
-  const placeholder = PLACEHOLDER_STRATEGIES[Math.floor(Date.now() / 60000) % PLACEHOLDER_STRATEGIES.length]
+  const [placeholder] = useState(
+    () => PLACEHOLDER_STRATEGIES[Math.floor(Math.random() * PLACEHOLDER_STRATEGIES.length)]
+  )
 
   return (
     <div className="strategy-panel" style={{ background: compact ? 'var(--panel)' : 'var(--bg-surface)', border: compact ? '1px solid var(--border2)' : '1px solid var(--border)', borderRadius: '8px', padding: '12px' }}>
